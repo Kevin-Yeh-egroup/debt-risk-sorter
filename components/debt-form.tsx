@@ -306,6 +306,7 @@ export default function DebtForm({ onAddDebt }: DebtFormProps) {
       debtor: formData.debtor,
       creditor: finalCreditor,
       totalAmount: Number.parseFloat(formData.totalAmount) || 0,
+      actualAmount: Number.parseFloat(formData.actualAmount) || undefined,
       borrowReason: finalBorrowReason,
       borrowDate: formData.borrowDate,
       interestRate: Number.parseFloat(formData.interestRate) || 0,
@@ -666,9 +667,21 @@ export default function DebtForm({ onAddDebt }: DebtFormProps) {
             </div>
           </div>
 
-          <div className="flex items-end">
-            <Button type="submit" className="w-full" disabled={hasErrors}>
+          <div className="flex items-end gap-2">
+            <Button type="submit" className="flex-1" disabled={hasErrors}>
               新增債務
+            </Button>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => {
+                // 儲存當前表單資料到 localStorage
+                localStorage.setItem('debtFormDraft', JSON.stringify(formData))
+                setShowSuccess(true)
+                setTimeout(() => setShowSuccess(false), 2000)
+              }}
+            >
+              儲存草稿
             </Button>
           </div>
         </form>
@@ -691,6 +704,25 @@ export default function DebtForm({ onAddDebt }: DebtFormProps) {
             </p>
             <p>
               • <strong>計算邏輯</strong>：總費用 = 每期還款金額 × 總期數
+            </p>
+            <p className="mt-2 text-blue-600">
+              💡 <strong>彈性設定</strong>：如果不記得開始債務時間，可以只填寫剩餘期數，系統會自動計算繳納期數
+            </p>
+          </div>
+        </div>
+
+        {/* 風險等級說明 */}
+        <div className="mt-4 p-4 bg-yellow-50 rounded-lg">
+          <h4 className="font-semibold text-yellow-800 mb-2">風險等級判定標準</h4>
+          <div className="text-sm text-yellow-700 space-y-1">
+            <p>
+              🔴 <strong>高風險</strong>：當鋪、小額借款、高利貸、地下錢莊、融資貸款
+            </p>
+            <p>
+              🟡 <strong>中風險</strong>：銀行債務、政府欠款、應付帳務、融資借款、先買後付
+            </p>
+            <p>
+              🟢 <strong>低風險</strong>：親友借款、信用卡、銀行信貸、預支薪水
             </p>
           </div>
         </div>

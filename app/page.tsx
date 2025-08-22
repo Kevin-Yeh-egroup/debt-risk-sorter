@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { Debt } from "../types/debt"
 import DebtForm from "../components/debt-form"
 import DebtTable from "../components/debt-table"
+import { assessRiskLevel } from "../utils/calculations"
 
 export default function DebtRiskAnalyzer() {
   const [debts, setDebts] = useState<Debt[]>([])
@@ -24,22 +25,15 @@ export default function DebtRiskAnalyzer() {
 
   const totalDebt = debts.reduce((sum, debt) => sum + debt.totalAmount, 0)
   const totalRemaining = debts.reduce((sum, debt) => sum + debt.remainingAmount, 0)
-  const highRiskCount = debts.filter((debt) => {
-    const creditorLower = debt.creditor.toLowerCase()
-    return (
-      creditorLower.includes("當鋪") ||
-      creditorLower.includes("高利貸") ||
-      creditorLower.includes("地下錢莊") ||
-      creditorLower.includes("小額借款") ||
-      creditorLower.includes("民間借款")
-    )
-  }).length
+  
+  // 修復風險等級計算邏輯，使用統一的風險評估函數
+  const highRiskCount = debts.filter((debt) => assessRiskLevel(debt.creditor) === "high").length
 
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-gray-900">債務風險排行榜</h1>
+          <h1 className="text-3xl font-bold text-gray-900">【好理家在】債務風險排行榜</h1>
           <p className="text-gray-600 mt-2">管理和分析您的債務風險</p>
         </div>
 

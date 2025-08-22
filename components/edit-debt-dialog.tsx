@@ -62,7 +62,7 @@ export default function EditDebtDialog({ debt, isOpen, onClose, onUpdate }: Edit
         creditorCategory: creditorParts[0] || "",
         creditorName: creditorParts[1] || "",
         totalAmount: debt.totalAmount.toString(),
-        actualAmount: debt.totalAmount.toString(),
+        actualAmount: debt.actualAmount?.toString() || debt.totalAmount.toString(), // 使用實拿金額，如果沒有則使用債務總額作為預設值
         borrowReason: debt.borrowReason,
         customBorrowReason: "",
         borrowDate: debt.borrowDate,
@@ -71,7 +71,7 @@ export default function EditDebtDialog({ debt, isOpen, onClose, onUpdate }: Edit
         paymentAmount: debt.paymentAmount.toString(),
         remainingAmount: debt.remainingAmount.toString(),
         remainingPeriods: debt.remainingPeriods?.toString() || "",
-        paymentPeriods: "",
+        paymentPeriods: "", // 將在 useEffect 中自動計算
         interestRate: debt.interestRate.toString(),
         gracePeriods: debt.gracePeriods?.toString() || "",
       })
@@ -241,6 +241,7 @@ export default function EditDebtDialog({ debt, isOpen, onClose, onUpdate }: Edit
       debtor: formData.debtor,
       creditor: finalCreditor,
       totalAmount: Number.parseFloat(formData.totalAmount) || 0,
+      actualAmount: Number.parseFloat(formData.actualAmount) || undefined,
       borrowReason: finalBorrowReason,
       borrowDate: formData.borrowDate,
       interestRate: Number.parseFloat(formData.interestRate) || 0,
@@ -339,7 +340,11 @@ export default function EditDebtDialog({ debt, isOpen, onClose, onUpdate }: Edit
               type="number"
               value={formData.actualAmount}
               onChange={(e) => setFormData({ ...formData, actualAmount: e.target.value })}
+              placeholder="實際拿到的金額"
             />
+            <div className="text-xs text-gray-500">
+              實際拿到的金額，用於計算真實利率
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -502,6 +507,7 @@ export default function EditDebtDialog({ debt, isOpen, onClose, onUpdate }: Edit
             {validationErrors.paymentPeriods && (
               <p className="text-red-500 text-sm">{validationErrors.paymentPeriods}</p>
             )}
+            <div className="text-xs text-gray-500">從借款時間到現在的期數</div>
           </div>
 
           <div className="space-y-2">
@@ -531,9 +537,14 @@ export default function EditDebtDialog({ debt, isOpen, onClose, onUpdate }: Edit
                 />
               )}
             </div>
+            <div className="text-xs text-gray-500">
+              根據實拿金額、每期還款金額和期數自動計算
+            </div>
           </div>
 
-          <div className="col-span-3 text-sm text-gray-500">總期數: {totalPeriods} 期 (剩餘期數 + 繳納期數)</div>
+          <div className="col-span-3 text-sm text-gray-500 bg-blue-50 p-2 rounded">
+            <strong>總期數計算：</strong> {totalPeriods} 期 (繳納期數: {formData.paymentPeriods || 0} + 剩餘期數: {formData.remainingPeriods || 0})
+          </div>
 
           <div className="flex items-end">
             <div className="flex gap-2 w-full">

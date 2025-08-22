@@ -3,6 +3,7 @@ export interface Debt {
   debtor: string // 債務人
   creditor: string // 債權人
   totalAmount: number // 債務總額
+  actualAmount?: number // 實拿金額
   borrowReason: string // 借錢原因
   borrowDate: string // 債務時間
   interestRate: number // 利率

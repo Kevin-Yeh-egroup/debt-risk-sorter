@@ -100,7 +100,7 @@ export function calculateInterest(debt: Debt): CalculationResult {
 }
 
 export function assessRiskLevel(creditor: string): "low" | "medium" | "high" {
-  const lowRiskKeywords = ["親友", "信用卡", "銀行信貸", "預支薪水"]
+  const lowRiskKeywords = ["親友", "信用卡", "銀行信貸", "預支薪水", "保險借款"]
   const mediumRiskKeywords = [
     "應付帳務",
     "銀行債務",
@@ -112,18 +112,24 @@ export function assessRiskLevel(creditor: string): "low" | "medium" | "high" {
     "延遲繳納",
     "稅務",
     "罰款",
+    "民間借款", // 民間借款調整為中風險
   ]
-  // 小額借款就是高利貸
-  const highRiskKeywords = ["融資貸款", "當鋪", "小額借款", "高利貸", "地下錢莊"]
+  // 高風險關鍵字
+  const highRiskKeywords = ["融資貸款", "當鋪", "小額借款", "高利貸", "地下錢莊", "當鋪業"]
 
   const creditorLower = creditor.toLowerCase()
 
+  // 優先檢查高風險關鍵字
   if (highRiskKeywords.some((keyword) => creditorLower.includes(keyword))) {
     return "high"
   }
+  
+  // 再檢查中風險關鍵字
   if (mediumRiskKeywords.some((keyword) => creditorLower.includes(keyword))) {
     return "medium"
   }
+  
+  // 預設為低風險
   return "low"
 }
 
@@ -183,5 +189,71 @@ export function validatePeriodsLogic(
   return {
     isValid: errors.length === 0,
     errors,
+  }
+}
+
+// 新增彈性期數計算函數
+export function calculateFlexiblePeriods(
+  totalPeriods: number,
+  remainingPeriods: number,
+  borrowDate?: string,
+  paymentFrequency?: string
+): { paymentPeriods: number; isValid: boolean; message: string } {
+  
+  // 如果知道總期數和剩餘期數，可以直接計算繳納期數
+  if (totalPeriods > 0 && remainingPeriods >= 0) {
+    const calculatedPaymentPeriods = totalPeriods - remainingPeriods
+    if (calculatedPaymentPeriods >= 0) {
+      return {
+        paymentPeriods: calculatedPaymentPeriods,
+        isValid: true,
+        message: `根據總期數 ${totalPeriods} 和剩餘期數 ${remainingPeriods} 計算得出繳納期數 ${calculatedPaymentPeriods}`
+      }
+    }
+  }
+
+  // 如果有借款時間和還款頻率，可以根據時間計算
+  if (borrowDate && paymentFrequency) {
+    const borrowDateObj = new Date(borrowDate)
+    const currentDate = new Date()
+    const diffTime = Math.abs(currentDate.getTime() - borrowDateObj.getTime())
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+
+    let periods = 0
+    switch (paymentFrequency) {
+      case "日繳":
+        periods = diffDays
+        break
+      case "週繳":
+        periods = Math.ceil(diffDays / 7)
+        break
+      case "雙週繳":
+        periods = Math.ceil(diffDays / 14)
+        break
+      case "月繳":
+        periods = Math.ceil(diffDays / 30)
+        break
+      case "季繳":
+        periods = Math.ceil(diffDays / 90)
+        break
+      case "半年繳":
+        periods = Math.ceil(diffDays / 180)
+        break
+      case "年繳":
+        periods = Math.ceil(diffDays / 365)
+        break
+    }
+    
+    return {
+      paymentPeriods: Math.max(periods, 1),
+      isValid: true,
+      message: `根據借款時間 ${borrowDate} 和還款頻率 ${paymentFrequency} 計算得出繳納期數 ${Math.max(periods, 1)}`
+    }
+  }
+
+  return {
+    paymentPeriods: 0,
+    isValid: false,
+    message: "無法計算繳納期數，請提供更多資訊"
   }
 }
